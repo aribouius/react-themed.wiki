@@ -1,19 +1,21 @@
 # react-themed
-A flexible library for styling React components. Intended for projects using global CSS, [JSS](https://github.com/cssinjs/jss), [CSS Modules](https://github.com/css-modules/css-modules), or any other [CSS in JS](https://github.com/MicheleBertoli/css-in-js) based library that compiles CSS classname reference objects.
+A flexible library for styling React components. Intended for projects using global CSS, [JSS](https://github.com/cssinjs/jss), [CSS Modules](https://github.com/css-modules/css-modules), or any other [CSS in JS](https://github.com/MicheleBertoli/css-in-js) based library that compiles CSS classname reference objects. It currently provides the following features:
 
-## Features
-- A [higher-order](https://facebook.github.io/react/docs/higher-order-components.html) React component for injecting styles.
-- A [provider](https://medium.com/@bloodyowl/the-provider-and-higher-order-component-patterns-with-react-d16ab2d1636) component for context themes.
-- Tools for 
-## Documentation
-- [Features](#features)
+- A [higher-order](https://facebook.github.io/react/docs/higher-order-components.html) React component for injecting and customizing styles.
+- A [provider](https://medium.com/@bloodyowl/the-provider-and-higher-order-component-patterns-with-react-d16ab2d1636) component for supplying context themes.
+- Tools for theme composition and transformation.
+
+***
+
+### Documentation
 - [Installation](#installation)
 - [Terminology](#terminology)
 - [Basic Usage](#basic-usage)
 - [Theme Composition](#theme-composition)
 - [Context Themes](#context-themes)
-- [API Reference](#api)
+- [API Reference](#api-reference)
 
+***
 
 ### Installation
 Install the stable version:
@@ -21,27 +23,28 @@ Install the stable version:
 $ npm i --save react-themed
 ```
 
+***
+
 ### Terminology
-This documentation makes use of the following terminology:
-- `theme` - A plain object containing classname references used by one or more React components.
-- `theme composition` - The combination of two or more themes, where overlapping re concatenating classnames, thereby 
+##### _`theme`_
+A plain object containing CSS classname references used by one or more React components.
 
-### Basic Usage
-`react-themed` provides a [higher-order component](https://facebook.github.io/react/docs/higher-order-components.html) for wrapping your React components, using either a ES7 decorator, or a currying function.
-
-#### Using wrapping function
+##### _`theme composition`_
+The merging of two or more theme objects, where values for overlapping keys are concatenated.
 ```javascript
-import themed from 'react-themed'
-import styles from './Button.css'
+const theme1 = { list: 'list', item: 'list-item' }
+const theme2 = { list: 'list-inline' }
 
-const Button = ({ theme, ...props }) => (
-  <button {...props} className={theme.button} />
-)
-
-export default themed(styles)(Button)
+compose(theme1, theme2)
+// => { list: 'list list-inline', item: 'list-item' }
 ```
 
-#### Using ES7 decorator
+***
+
+### Basic Usage
+The HOC provided by `react-themed` can be used as a ES7 decorator, or a currying function. It allows you to inject themes into a React component (as a prop), customize themed components, and configure the wrapping component.
+
+#### Use ES7 decorator
 ```javascript
 import themed from 'react-themed'
 import styles from './Button.css'
@@ -53,73 +56,90 @@ export default ({ theme, ...props }) => (
 )
 ```
 
-#### Configure the component
+#### Use currying function
+```javascript
+import themed from 'react-themed'
+import styles from './Button.css'
+
+const Button = ({ theme, ...props }) => (
+  <button {...props} className={theme.button} />
+)
+
+export default themed(styles)(Button)
+```
+
+#### Configure wrapped component
 ```javascript
 import themed from 'react-themed'
 import styles from './Button.css'
 
 @themed(styles, {
-  pure: true,
-  propName: 'classes',
+  pure: true, // extend PureComponent
+  propName: 'classes', // customize the prop name, defaults to "theme"
 })
 
-export default ({ theme, ...props }) => (
-  <button {...props} className={theme.button} />
+export default ({ classes, ...props }) => (
+  <button {...props} className={classes.button} />
 )
 ```
 
-## Theme Composition
+***
 
-#### Chain themed components
+## Theme Composition
+Themes can be composed in several ways, either at the time of component creation, or while rendering.
+#### Compose themes
+```javascript
+import { compose } from 'react-themed'
+import defaultStyles from './Button.css'
+import primaryStyles from './ButtonPrimary.css'
+
+export default compose({}, defaultStyles, primaryStyles)
+```
+
+#### Compose themed components
 ```javascript
 import themed from 'react-themed'
-import styles from './Button.css'
+import defaultStyles from './Button.css'
+import primaryStyles from './ButtonPrimary.css'
 
 const Button = ({ theme, ...props }) => (
   <button {...props} className={theme.button} />
 )
 
-const Default = themed({
-  button: styles.button,
-})(Button)
-
-const Primary = themed({
-  button: styles.primary,
-})(Default)
+const Default = themed(defaultStyles)(Button)
+const Primary = themed(primaryStyles)(Default)
 ```
 
-#### Append theme during render
+#### Compose themes while rendering
 ```javascript
 import themed from 'react-themed'
 import Button from './Button'
 import styles from './Form.css'
 
+const buttonStyles = {
+  button: styles.button,
+}
+
 export default props => (
   <form className={styles.form}>
-    <Button theme={{ button: styles.button }}>Submit</Button>
+    <Button theme={buttonStyles}>Submit</Button>
   </form>
 )
 ```
 
-#### Customize theme composition
+#### Customize composition (e.g. for regular merging)
 ```javascript
 import themed from 'react-themed'
-import styles from './Button.css'
-import custom from './Custom.css'
+import Button from './Button'
+import primaryStyles from './ButtonPrimary.css'
 
-const Button = ({ theme, ...props }) => (
-  <button {...props} className={theme.button} />
-)
-
-const Default = themed({
-  button: styles.button,
-})(Button)
-
-const Primary = themed(prev => ({
-  ...prev,
-  ...custom,
-}))(Default)
+export default themed(prevStyles => ({
+  ...prevStyles,
+  ...primaryStyles,
+}))(Button)
 ```
+
+***
 
 ## Context Themes
 This library currently supports two context theme shapes.
@@ -151,11 +171,11 @@ const App = props => (
 )
 ```
 
-#### Use a context theme (flat)
+#### Use a flat context theme
 ```javascript
 import themed from 'react-themed'
 
-// select classnames
+// pluck classnames
 @themed([
   'Button',
   'Button_primary',
@@ -166,11 +186,11 @@ export default ({ theme, ...props }) => (
 )
 ```
 
-#### Use a context theme (nested)
+#### Use a nested context theme
 ```javascript
 import themed from 'react-themed'
 
-// select theme name
+// select theme namespace
 @themed('Button')
 
 export default ({ theme, ...props }) => (
@@ -178,13 +198,13 @@ export default ({ theme, ...props }) => (
 )
 ```
 
-#### Customize context theme composition
+#### Customize context themes
 ```javascript
 import themed from 'react-themed'
-import styles from './Custom.css'
+import styles from './Button.css'
 
-@themed((prev, ctx) => ({
-  ...ctx.Button,
+@themed((prevTheme, contextTheme) => ({
+  ...contextTheme.Button,
   ...styles,
 }))
 
@@ -193,27 +213,32 @@ export default ({ theme, ...props }) => (
 )
 ```
 
-## API
-### `<ThemeProvider theme [compose]>`
-Adds a theme to the context of a component tree, making it available to `themed()` calls.
-- [`theme`] \(*Object*): The theme object.
-- [`compose`] \(*Bool*): Specifies that the provided theme should be composed with any themes already added to the context via separate `ThemeProvider` components higher up the tree.
+***
 
-### `themed([theme], [options])`
-Creates a new [HOC](https://facebook.github.io/react/docs/higher-order-components.html) that returns a `Themed` component.
-- [`theme|identifier|selector(prev, context):theme`] \(*Object|String|Array|Function*): The theme to assign to the component.  Can be either a plain object, a string/array for selecting a context theme, or a function that receives a previously assigned theme and context theme as arguments, and returns a plain object.
-- [`options`] \(*Object*): Configures the default options for the `Themed` component.
-  - [`propName`] \(*String*): The name of the prop the theme gets assigned to, defaults to `theme`.
-  - [`pure`] \(*Bool*): Indicates the component should inherit from `PureComponent`.
-  - [`compose`] \(*Func*): Specifies default merging function to use when composing multiple themes.
-  - [`mergeProps(ownProps, themeProps): props`] \(*Function*): If specified, it is passed the parent props and an object containing the theme prop. The returned plain object is passed as props to the wrapped component.
+## API Reference
+#### `<ThemeProvider theme [compose]>`
+Adds theme to a React component context, making it available to `themed()` calls.
+- `theme` \(*Object|Function*): Can be either a theme object, or a function that receives a previously added theme, and is expected to return the final theme to use.
+- `compose` \(*Bool*): Indicates whether the theme should be composed with previously added themes (does not apply to function themes). Defaults to `true`.
 
-### `<Themed [theme] [themeConfig]>`
-The *themed* component that gets created by the `themed` decorator.
-- [`theme`] \(*Object|String|Array|Function*): A custom theme.  
+#### `themed([theme], [options])`
+Creates a new HOC for generating a `Themed` component.
+- `theme` \(*Object|String|Array|Function*): The theme to bind to the component.  Can be either a plain object, a string/array for selecting context theme(s), or a function that receives the previously assigned theme (if any) and context theme (if any), and is expected to return the final theme to use.
+- `options` \(*Object*): Configures the default options for the `Themed` component.
+  - `propName` \(*String*): The name of the prop that receives the theme, defaults to `theme`.
+  - `pure` \(*Bool*): Indicates the component should inherit from `PureComponent`.
+  - `compose` \(*Func*): Specifies the default function to use when composing themes.
+  - `mergeProps(ownProps, themeProps): props` \(*Function*): If specified, it is passed the parent props and theme props, and is expected to return a merged object to pass as props to the wrapped component.
 
-### `compose(target, ...themes)`
-Recursively merges theme objects by concatenating string values for overlapping keys.
+#### `<Themed [theme] [childRef]>`
+The *themed* component created by the `themed` decorator.
+- `theme` \(*Object|String|Array|Function*): A theme or context theme (selector) that should be composed with the previous theme, or a function that customizes the previous theme theme.  
+- `childRef` \(Function*): Specifies a [ref](https://facebook.github.io/react/docs/refs-and-the-dom.html) callback function to pass to the wrapped component.
+
+#### `compose(target, ...themes)`
+Recursively merges theme objects by concatenating values for overlapping keys, and copies result into a target object.
+
+***
 
 ## License
 MIT
